@@ -1,123 +1,73 @@
-# zashboard
+# zashboard-forge
 
-<p align="center">
-  <img src="./readme/pc.png" height="300">
-  <img src="./readme/mobile.png" height="300">
-</p>
+基于 [Zephyruso/zashboard](https://github.com/Zephyruso/zashboard)（v3.30.0，MIT License）客制化的多用户 Mihomo / OpenWrt Nikki 仪表盘，原生适配 [Mihomo Forge](https://github.com/CXL-CHAR/mihomo-forge) 路由器多人隔离模式的策略组规则。
 
-## **Requirement**
+## 客制化特性
 
-Browser support
+- **两级用户钻取视图**：在「代理」页一级界面自动按 `[用户名] ` 前缀（兼容旧版 `👤 用户名 · `）聚类展示所有成员卡片，点击具体用户后进入该用户独立的策略组列表。
+- **用户卡片实时摘要**：每张用户卡片直观呈现入口组当前路由路径（地区 → 最终出口节点）、入口延迟（点击延迟标签或右键卡片即可单独测速）、策略组数量、活跃连接数与去重后的实时下行速率。
+- **清爽二级导航与前缀去噪**：
+  - 顶部吸顶导航栏支持 `← 全部用户` 返回、`Esc` 键返回、浏览器前进/后退，以及横向胶囊快速切换其他成员。
+  - 进入具体用户后，默认在展示层自动隐藏冗余的 `[用户名] ` 前缀（底层调用 Clash API 仍严格使用完整真实组名）。
+  - 顶栏一键测速在进入具体用户后自动限定为**仅测速当前用户所涉节点**，不打扰其他舍友订阅。
+- **宿舍多人专属便利**：
+  - **本机默认用户**：点一下右上角星标，下次在本设备打开面板直达自己的策略组（数据存本地 `localStorage`，互不影响）。
+  - **专属直达书签**：点一下链接图标复制 `#/proxies?user=<用户名>` 链接（兼容局域网纯 HTTP 路由器地址），发给舍友收藏或添加到手机主屏幕。
+- **100% 通用兼容与防覆盖**：
+  - 连接到普通单人配置或切换至 `GLOBAL` 模式时自动无缝退回原生平铺视图；可在代理设置中随时关闭或切换前缀显示。
+  - 面板更新检查已改为指向本仓库，避免误触发上游更新覆盖回原版。
 
-- Chrome 111 (released March 2023)
-- Firefox 128 (released July 2024)
-- Safari 16.4 (released March 2023)
-- Not supported on iOS 16.4 jailbroken version.
+## OpenWrt / Nikki 部署方式
 
-## **Online**
+### 方式一：通过 Nikki `ui_url` 自动拉取（推荐）
 
-即将下线
-Going offline soon
+在 OpenWrt LuCI → **Nikki → 混入配置 → 外部控制 → 面板地址（UI Url）** 中填入以下任一地址，然后重启或重载 Nikki：
 
-## **Download**
+- **无内置字体精简版（推荐，最省路由器 `/overlay` 闪存）**：
+  ```text
+  https://github.com/CXL-CHAR/zashboard-forge/archive/refs/heads/gh-pages-no-fonts.zip
+  ```
+- **CDN 字体版（体积同样轻量，界面字体按需联网加载）**：
+  ```text
+  https://github.com/CXL-CHAR/zashboard-forge/archive/refs/heads/gh-pages-cdn-fonts.zip
+  ```
+- **完整内嵌字体版（纯离线环境）**：
+  ```text
+  https://github.com/CXL-CHAR/zashboard-forge/archive/refs/heads/gh-pages.zip
+  ```
 
-You can download the zashboard files here:
+或通过 SSH / UCI 命令设置：
 
-> [!WARNING]
-> Support for sing-box has been removed. [Learn more about this
-> decision](./docs/sing-box-deprecation.md).
-
-release:
-
-- [dist.zip (7.81 MB)](https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip) – Includes better font-loading experience.
-- [dist-no-fonts.zip (1.44 MB)](https://github.com/Zephyruso/zashboard/releases/latest/download/dist-no-fonts.zip) – No fonts included, uses system fonts only.
-- [dist-cdn-fonts.zip (1.44 MB)](https://github.com/Zephyruso/zashboard/releases/latest/download/dist-cdn-fonts.zip) – Fonts loaded from unpkg.com, If you have trouble connecting to unpkg.com, **you may experience slow page loading**.
-- [dist-firasans-only.zip (1.67 MB)](https://github.com/Zephyruso/zashboard/releases/latest/download/dist-firasans-only.zip) – Only with FiraSans Font
-- [dist-misans-only.zip (3.54 MB)](https://github.com/Zephyruso/zashboard/releases/latest/download/dist-misans-only.zip) – Only with MiSans Font
-- [dist-pingfang-only.zip (3.25 MB)](https://github.com/Zephyruso/zashboard/releases/latest/download/dist-pingfang-only.zip) – Only with PingFang Font
-- [dist-sarasa-only.zip (3.67 MB)](https://github.com/Zephyruso/zashboard/releases/latest/download/dist-sarasa-only.zip) – Only with Sarasa Font
-
-dev:
-
-- [gh-pages.zip (7.81 MB)](https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages.zip)
-- [gh-pages-no-fonts.zip (1.44 MB)](https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages-no-fonts.zip)
-- [gh-pages-cdn-fonts.zip (1.44 MB)](https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages-cdn-fonts.zip)
-- [gh-pages-firasans-only.zip (1.67 MB)](https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages-firasans-only.zip)
-- [gh-pages-misans-only.zip (3.54 MB)](https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages-misans-only.zip)
-- [gh-pages-pingfang-only.zip (3.25 MB)](https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages-pingfang-only.zip)
-- [gh-pages-sarasa-only.zip (3.67 MB)](https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages-sarasa-only.zip)
-
-## **Docker Setup**
-
-To run zashboard via Docker, use the following command:
-
-```
-docker run -d -p 80:80 ghcr.io/zephyruso/zashboard:latest
+```sh
+uci set nikki.mixin.ui_url='https://github.com/CXL-CHAR/zashboard-forge/archive/refs/heads/gh-pages-no-fonts.zip'
+uci commit nikki
+rm -rf /etc/nikki/run/ui
+/etc/init.d/nikki restart
 ```
 
-## Tips
+### 方式二：手动上传离线构建包
 
-1. The connection table can be dragged with the left mouse button, and right-clicking can copy cell content.
-2. Right-clicking on a node / node group card will perform a speedtest for the node / node group.
-3. The proxy group sorting is based on the node order in the GLOBAL group, which follows the configuration file order. If you need custom ordering, you can specify the order by overriding the GLOBAL group.
-4. The dashboard supports PWA (Progressive Web App), which can provide a native app-like experience on mobile devices through "Add to Home Screen".
-5. The dashboard's upgrade button and auto-upgrade functionality require proper configuration of the core's UI download path ([mihomo](https://wiki.metacubex.one/config/general/#_9)), otherwise clicking update may result in updating to the core's default panel.
+本地构建精简版并将 `dist/` 内容上传覆盖至路由器 `/etc/nikki/run/ui/`：
 
-## 提示
-
-1. 连接表格可被鼠标左键拖动，右键可复制单元格内容。
-2. 右键点击节点/节点组卡片可对节点/节点组进行测速。
-3. 面板的节点组排序是根据GLOBAL组中的节点顺序排序的，即按配置文件的顺序，如果你需要自定义顺序，可通过覆盖GLOBAL组指定顺序
-4. 面板支持PWA（Progressive Web App），可以在移动设备上通过"添加到主屏幕"获得类原生app的体验
-5. 面板的更新按钮和自动更新功能需要正确的配置核心的ui下载路径 ([mihomo](https://wiki.metacubex.one/config/general/#_9)), 否则可能会在点击更新后更新为核心默认面板
-
-## URL params format
-
-#### basic example
-
-http://host:port/#/setup?hostname=ipordomain&port=9090&secret=123456
-
-1. **`protocol`**
-   - Determines the protocol, `http` or `https`.
-   - Default: current page protocol
-   - The legacy `http` / `https` flag params (e.g. `?http=1`) are still supported for backward compatibility, but `protocol` takes precedence when both are present.
-
-2. **`hostname`**
-   - The Clash API's IP or domain.
-
-3. **`port`**
-   - The Clash API port.
-
-4. **`secondaryPath`**
-   - Optional path appended to the base URL.
-   - Default: An empty string.
-
-5. **`secret`**
-   - Password for authentication.
-
-6. **`disableUpgradeCore`**
-   - Set '1' to hide upgrade core button
-
-7. **`disableTunMode`**
-   - Set '1' to hide tun switch
-
-#### Automatic backend connection
-
-When no backends have been saved and `hostname` is not specified in the URL query, zashboard tries to connect to the Clash API at the page's origin (the same protocol, hostname, and port). This applies to pages served over HTTP or HTTPS. The `protocol` and `port` URL parameters do not change this address. URL parameters such as `secret`, `label`, `type`, `disableUpgradeCore`, and `disableTunMode` also apply to the detected backend.
-
-For example, with this mihomo configuration on remote server `192.168.1.1`:
-
-```yaml
-external-ui: ui
-external-ui-url: https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages.zip
-external-controller: 0.0.0.0:9090
-secret: ''
+```bash
+pnpm install
+pnpm run build:no-fonts
 ```
 
-Opening `http://192.168.1.1:9090/ui` automatically connects to `http://192.168.1.1:9090` and saves the backend if the API probe succeeds. If mihomo requires authentication, pass its secret using `http://192.168.1.1:9090/ui?secret=your-secret`.
+## 本地开发与多人 Mock 预览
 
-`http://127.0.0.1:9090` with an empty secret is probed at the same time as a fallback, and the same-origin backend takes priority. If a candidate rejects the secret, the form keeps that address so you only need to enter the secret. If no candidate responds, the form shows `http://127.0.0.1:9090` for manual configuration. Editing or submitting the form during detection cancels automatic connection.
+仓库附带了模拟 Mihomo Forge Nikki 多用户场景的零依赖 Mock Clash API 服务：
 
-Saved backends and explicit URL backend parameters retain their existing behavior. Automatic same-origin detection does not override them.
+```bash
+# 终端 1：启动 4 用户宿舍场景 Mock 后端（默认端口 9999）
+node test/mock-nikki-server.mjs
 
-### I code just for fun, not for money. If you really want to donate, please consider donating to [UNICEF](https://www.unicef.org/) to help hungry children.
+# 终端 2：启动前端开发服务器
+pnpm run dev
+```
+
+打开页面后将后端地址指向 `http://127.0.0.1:9999`（密钥留空）即可直接体验完整的多人节点切换、测速与实时流量聚合效果。
+
+## 致谢与协议
+
+本仓库基于 [Zephyruso/zashboard](https://github.com/Zephyruso/zashboard) 修改开发，沿用原始 [MIT License](./LICENSE)。

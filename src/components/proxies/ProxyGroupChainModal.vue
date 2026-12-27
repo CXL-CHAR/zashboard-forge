@@ -1,7 +1,7 @@
 <template>
   <DialogWrapper
     v-model="proxyGroupChainModalOpen"
-    :title="proxyGroupChainTarget"
+    :title="formatProxyDisplayName(proxyGroupChainTarget)"
     :no-padding="true"
     box-class="max-w-160"
   >
@@ -35,6 +35,7 @@ import {
   proxyGroupChainTarget,
 } from '@/helper/proxy-group-chain'
 import { PROXIES_PARENT_CLASS } from '@/helper/utils'
+import { formatProxyDisplayName } from '@/store/proxy-users'
 import { ref, watch } from 'vue'
 import { proxyMap } from '@/assembly/proxies'
 

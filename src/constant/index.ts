@@ -121,6 +121,11 @@ export enum FOLDER_MODE {
 
 export const FOLDER_MODE_AUTO_THRESHOLD = 20
 
+export enum USER_GROUP_MODE {
+  AUTO = 'auto',
+  OFF = 'off',
+}
+
 export enum CONNECTION_DISPLAY_STYLE {
   AUTO = 'auto',
   CARD = 'card',

@@ -7,14 +7,26 @@ import {
   proxyGroupList,
   proxyProviederList,
   updateProxyProvider,
+  userProxiesLatencyTest,
 } from '@/assembly/proxies'
 import { useCtrlsBar } from '@/composables/use-ctrls-bar'
-import { PROXY_SORT_TYPE, PROXY_TAB_TYPE, ROUTE_NAME, SETTINGS_MENU_KEY } from '@/constant'
-import { renderProxiesPageItems } from '@/helper/proxies'
+import {
+  PROXY_SORT_TYPE,
+  PROXY_TAB_TYPE,
+  ROUTE_NAME,
+  SETTINGS_MENU_KEY,
+  USER_GROUP_MODE,
+} from '@/constant'
+import { isFoldersVisibleOnProxiesPage, renderProxiesPageItems } from '@/helper/proxies'
 import { isProxyNodeSearchMode, toggleProxySearchMode } from '@/helper/proxy-search'
 import { getMinCardWidth } from '@/helper/utils'
 import { proxiesFilter, proxiesTabShow } from '@/store/proxies'
-import { isProxyFolderModeActive } from '@/store/proxy-folders'
+import {
+  activeUserBucket,
+  hasDetectedProxyUsers,
+  isViewingUserDetail,
+  isViewingUserOverview,
+} from '@/store/proxy-users'
 import {
   automaticDisconnection,
   collapseGroupMap,
@@ -26,6 +38,8 @@ import {
   minProxyCardWidth,
   proxyCardSize,
   proxySortType,
+  proxyUserGroupMode,
+  stripUserGroupPrefix,
   twoColumnProxyGroup,
   useSmartGroupSort,
 } from '@/store/settings'
@@ -79,8 +93,8 @@ export default defineComponent({
       return proxyProviederList.value.length > 0
     })
 
-    const foldersUiVisible = computed(
-      () => isProxyFolderModeActive.value && proxiesTabShow.value === PROXY_TAB_TYPE.PROXIES,
+    const hasDockedSubBar = computed(
+      () => isFoldersVisibleOnProxiesPage.value || isViewingUserDetail.value,
     )
 
     const defaultModes = ['direct', 'rule', 'global']
@@ -99,7 +113,14 @@ export default defineComponent({
       if (isAllLatencyTesting.value) return
       isAllLatencyTesting.value = true
       try {
-        await allProxiesLatencyTest()
+        if (isViewingUserDetail.value && activeUserBucket.value) {
+          const label = activeUserBucket.value.isShared
+            ? t('sharedProxyGroups')
+            : activeUserBucket.value.label
+          await userProxiesLatencyTest(activeUserBucket.value.groups, label)
+        } else {
+          await allProxiesLatencyTest()
+        }
         isAllLatencyTesting.value = false
       } catch {
         isAllLatencyTesting.value = false
@@ -191,6 +212,11 @@ export default defineComponent({
       const latencyTestAll = can('latencyTest') && (
         <button
           class="btn btn-circle btn-sm"
+          title={
+            isViewingUserDetail.value && activeUserBucket.value
+              ? t('testCurrentUserLatency')
+              : undefined
+          }
           onClick={handlerClickLatencyTestAll}
         >
           {isAllLatencyTesting.value ? (
@@ -201,7 +227,7 @@ export default defineComponent({
         </button>
       )
 
-      const toggleCollapseAll = (
+      const toggleCollapseAll = !isViewingUserOverview.value && (
         <button
           class={[
             'btn btn-circle btn-sm',
@@ -219,9 +245,11 @@ export default defineComponent({
         </button>
       )
 
-      const searchPlaceholder = isProxyNodeSearchMode.value
-        ? `${t('searchProxyNode')} | Regex`
-        : `${t('searchProxyGroup')} | Regex`
+      const searchPlaceholder = isViewingUserOverview.value
+        ? `${t('searchUserOrGroup')} | Regex`
+        : isProxyNodeSearchMode.value
+          ? `${t('searchProxyNode')} | Regex`
+          : `${t('searchProxyGroup')} | Regex`
       const searchInput = (
         <div class={['relative w-32 flex-1', isLargeCtrlsBar.value && 'max-w-80']}>
           <button
@@ -264,6 +292,34 @@ export default defineComponent({
                   <div class="setting-item-label">{t('sortBy')}</div>
                   {sort}
                 </div>
+                {hasDetectedProxyUsers.value && (
+                  <>
+                    <div class="setting-item">
+                      <div class="setting-item-label">{t('proxyUserGroupMode')}</div>
+                      <SelectInput
+                        class="select select-sm min-w-24"
+                        modelValue={proxyUserGroupMode.value}
+                        onUpdate:modelValue={(value) =>
+                          (proxyUserGroupMode.value = value as USER_GROUP_MODE)
+                        }
+                        options={[
+                          { value: USER_GROUP_MODE.AUTO, label: t('userGroupModeAuto') },
+                          { value: USER_GROUP_MODE.OFF, label: t('userGroupModeOff') },
+                        ]}
+                      />
+                    </div>
+                    {proxyUserGroupMode.value !== USER_GROUP_MODE.OFF && (
+                      <div class="setting-item">
+                        <div class="setting-item-label">{t('stripUserGroupPrefix')}</div>
+                        <input
+                          type="checkbox"
+                          class="toggle"
+                          v-model={stripUserGroupPrefix.value}
+                        />
+                      </div>
+                    )}
+                  </>
+                )}
                 {hasSmartGroup.value && (
                   <div class="setting-item">
                     <div class="setting-item-label">{t('useSmartGroupSort')}</div>
@@ -386,7 +442,7 @@ export default defineComponent({
         </div>
       )
 
-      return <CtrlsBar solid={foldersUiVisible.value}>{content}</CtrlsBar>
+      return <CtrlsBar solid={hasDockedSubBar.value}>{content}</CtrlsBar>
     }
   },
 })

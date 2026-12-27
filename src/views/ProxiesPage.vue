@@ -12,8 +12,19 @@
       @scroll.passive="handleScroll"
     >
       <ProxiesCtrl />
+      <UserViewHeader
+        v-if="isViewingUserDetail && activeUserBucket"
+        :active-bucket="activeUserBucket"
+        @back="handleBackToUsers"
+        @switch="handleSwitchUser"
+      />
       <FolderTopBar v-if="foldersUiVisible" />
+      <UserOverviewGrid
+        v-if="isViewingUserOverview"
+        @select="handleSelectUser"
+      />
       <div
+        v-else
         ref="columnsRef"
         class="flex gap-3 p-3 md:pr-2"
       >
@@ -47,19 +58,39 @@ import VirtualColumn from '@/components/common/VirtualColumn.vue'
 import ProxiesCtrl from '@/components/controls/ProxiesCtrl'
 import FolderManagerPanel from '@/components/proxies/folders/FolderManagerPanel.vue'
 import FolderTopBar from '@/components/proxies/folders/FolderTopBar.vue'
+import UserOverviewGrid from '@/components/proxies/users/UserOverviewGrid.vue'
+import UserViewHeader from '@/components/proxies/users/UserViewHeader.vue'
 import ProxyGroup from '@/components/proxies/ProxyGroup.vue'
 import ProxyGroupForMobile from '@/components/proxies/ProxyGroupForMobile.vue'
 import ProxyProvider from '@/components/proxies/ProxyProvider.vue'
 import ProxyGroupChainModal from '@/components/proxies/ProxyGroupChainModal.vue'
 import { usePaddingForViews } from '@/composables/use-padding-for-views'
-import { disableProxiesPageScroll, renderProxiesPageItems } from '@/helper/proxies'
+import {
+  disableProxiesPageScroll,
+  isFoldersVisibleOnProxiesPage,
+  renderProxiesPageItems,
+} from '@/helper/proxies'
+import { proxyGroupChainModalOpen } from '@/helper/proxy-group-chain'
 import { PROXY_TAB_TYPE } from '@/constant'
 import { isMiddleScreen } from '@/helper/utils'
 import { fetchProxies } from '@/assembly/proxies'
-import { disableProxiesPageTextSelect, twoColumnProxyGroup } from '@/store/settings'
-import { folderManagerOpen, isProxyFolderModeActive } from '@/store/proxy-folders'
+import {
+  defaultProxyUser,
+  disableProxiesPageTextSelect,
+  twoColumnProxyGroup,
+} from '@/store/settings'
+import { folderManagerOpen } from '@/store/proxy-folders'
+import {
+  activeUserBucket,
+  isUserGroupViewActive,
+  isViewingUserDetail,
+  isViewingUserOverview,
+  selectedProxyUserId,
+  userProxyBuckets,
+} from '@/store/proxy-users'
 import { useResizeObserver, useSessionStorage } from '@vueuse/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 const { padding } = usePaddingForViews({
   offsetTop: 0,
@@ -228,7 +259,90 @@ watch(proxiesTabShow, (tab, previousTab) => {
   nextTick(() => restoreScrollPosition(tab))
 })
 
+const route = useRoute()
+const router = useRouter()
+let appliedDefaultUserOnce = false
+
+const handleSelectUser = (userId: string) => {
+  appliedDefaultUserOnce = true
+  selectedProxyUserId.value = userId
+  if (route.query.user !== userId) {
+    router.push({ query: { ...route.query, user: userId } })
+  }
+}
+
+const handleSwitchUser = (userId: string) => {
+  appliedDefaultUserOnce = true
+  selectedProxyUserId.value = userId
+  if (route.query.user !== userId) {
+    router.replace({ query: { ...route.query, user: userId } })
+  }
+}
+
+const handleBackToUsers = () => {
+  appliedDefaultUserOnce = true
+  selectedProxyUserId.value = null
+  if (route.query.user !== undefined) {
+    const nextQuery = { ...route.query }
+    delete nextQuery.user
+    router.push({ query: nextQuery })
+  }
+}
+
+watch(
+  [() => route.query.user, userProxyBuckets, isUserGroupViewActive],
+  ([rawQueryUser, buckets, active]) => {
+    if (!active) return
+
+    const queryUser = typeof rawQueryUser === 'string' ? rawQueryUser : ''
+
+    if (queryUser) {
+      appliedDefaultUserOnce = true
+      if (buckets.some((bucket) => bucket.id === queryUser)) {
+        selectedProxyUserId.value = queryUser
+      } else {
+        selectedProxyUserId.value = null
+        const nextQuery = { ...route.query }
+        delete nextQuery.user
+        router.replace({ query: nextQuery })
+      }
+      return
+    }
+
+    if (
+      !appliedDefaultUserOnce &&
+      defaultProxyUser.value &&
+      buckets.some((bucket) => bucket.id === defaultProxyUser.value)
+    ) {
+      appliedDefaultUserOnce = true
+      selectedProxyUserId.value = defaultProxyUser.value
+      router.replace({ query: { ...route.query, user: defaultProxyUser.value } })
+      return
+    }
+
+    selectedProxyUserId.value = null
+  },
+  { immediate: true },
+)
+
+const handleKeydown = (e: KeyboardEvent) => {
+  if (e.key !== 'Escape') return
+  if (!isViewingUserDetail.value || proxyGroupChainModalOpen.value) return
+  const target = e.target as HTMLElement | null
+  if (
+    target &&
+    (target.tagName === 'INPUT' ||
+      target.tagName === 'TEXTAREA' ||
+      target.tagName === 'SELECT' ||
+      target.isContentEditable)
+  ) {
+    return
+  }
+  handleBackToUsers()
+}
+
 onMounted(() => {
+  window.addEventListener('keydown', handleKeydown)
   nextTick(() => {
     syncScrollMargin()
     restoreScrollPosition()
@@ -239,6 +353,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleKeydown)
   cancelAnimationFrame(saveFrame)
   saveFrame = 0
   saveScrollPosition()
@@ -273,9 +388,7 @@ const renderComponent = computed(() => {
 const cardVariant = computed(() => `${cardType.value}:${displayTwoColumns.value ? 2 : 1}`)
 const estimatedCardHeight = computed(() => (cardType.value === 'mobile' ? 88 : 112))
 
-const foldersUiVisible = computed(
-  () => isProxyFolderModeActive.value && proxiesTabShow.value === PROXY_TAB_TYPE.PROXIES,
-)
+const foldersUiVisible = isFoldersVisibleOnProxiesPage
 
 const displayTwoColumns = computed(() => {
   if (proxiesTabShow.value === PROXY_TAB_TYPE.PROVIDER && isMiddleScreen.value) {
@@ -295,5 +408,14 @@ const columns = computed(() =>
 )
 
 useResizeObserver(proxiesRef, syncScrollMargin)
-watch([foldersUiVisible, displayTwoColumns, isMiddleScreen], () => nextTick(syncScrollMargin))
+watch(
+  [foldersUiVisible, isViewingUserDetail, isViewingUserOverview, displayTwoColumns, isMiddleScreen],
+  () => nextTick(syncScrollMargin),
+)
+watch(selectedProxyUserId, () => {
+  if (proxiesRef.value) {
+    proxiesRef.value.scrollTop = 0
+  }
+  nextTick(syncScrollMargin)
+})
 </script>

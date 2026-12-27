@@ -25,6 +25,7 @@ import {
   TABLE_SIZE,
   TABLE_WIDTH_MODE,
   TEST_URL,
+  USER_GROUP_MODE,
   type THEME,
 } from '@/constant'
 import { getMinCardWidth, isMiddleScreen, isPreferredDark } from '@/helper/utils'
@@ -313,6 +314,12 @@ export const proxyFolderMode = useStorage<FOLDER_MODE>(
   'config/proxy-folder-mode-setting',
   FOLDER_MODE.AUTO,
 )
+export const proxyUserGroupMode = useStorage<USER_GROUP_MODE>(
+  'config/proxy-user-group-mode',
+  USER_GROUP_MODE.AUTO,
+)
+export const stripUserGroupPrefix = useStorage('config/strip-user-group-prefix', true)
+export const defaultProxyUser = useStorage<string>('config/default-proxy-user', '')
 
 export const speedtestUrl = useStorage<string>('config/speedtest-url', TEST_URL)
 export const independentLatencyTest = useStorage('config/independent-latency-test', false)

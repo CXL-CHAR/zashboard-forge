@@ -9,6 +9,12 @@ import { GLOBAL, PROXY_TAB_TYPE } from '@/constant'
 import { isHiddenGroup } from '@/helper'
 import { proxiesTabShow } from '@/store/proxies'
 import { groupsInActiveFolder, isProxyFolderModeActive } from '@/store/proxy-folders'
+import {
+  activeUserGroupSet,
+  isUserGroupViewActive,
+  isViewingUserDetail,
+  isViewingUserOverview,
+} from '@/store/proxy-users'
 import { displayGlobalByMode, manageHiddenGroup } from '@/store/settings'
 import { isEmpty } from 'lodash'
 import { computed, ref } from 'vue'
@@ -73,13 +79,28 @@ export const renderProxyGroups = computed(getRenderProxyGroups)
 
 export const renderProxyProviders = computed(getRenderProxyProviders)
 
+export const isFoldersVisibleOnProxiesPage = computed(() => {
+  if (proxiesTabShow.value !== PROXY_TAB_TYPE.PROXIES) return false
+  if (isUserGroupViewActive.value) return false
+  return isProxyFolderModeActive.value
+})
+
 export const renderProxiesPageItems = computed(() => {
   if (proxiesTabShow.value === PROXY_TAB_TYPE.PROVIDER) {
     return renderProxyProviders.value
   }
 
-  const groups = renderProxyGroups.value
-  if (!isProxyFolderModeActive.value) return groups
+  if (isViewingUserOverview.value) {
+    return []
+  }
+
+  let groups = renderProxyGroups.value
+  if (isViewingUserDetail.value && activeUserGroupSet.value) {
+    const allowed = activeUserGroupSet.value
+    groups = groups.filter((name) => allowed.has(name))
+  }
+
+  if (!isFoldersVisibleOnProxiesPage.value) return groups
   const filter = groupsInActiveFolder.value
   if (!filter) return groups
   return groups.filter((name) => filter.has(name))

@@ -57,6 +57,7 @@ import { NOT_CONNECTED, PROXY_PREVIEW_TYPE } from '@/constant'
 import { getColorForLatency } from '@/helper'
 import { useTooltip } from '@/composables/use-tooltip'
 import { latencyMapOf } from '@/assembly/proxies'
+import { formatProxyDisplayName } from '@/store/proxy-users'
 import { lowLatency, mediumLatency, proxyPreviewType } from '@/store/settings'
 import { useElementSize } from '@vueuse/core'
 import { computed, ref } from 'vue'
@@ -79,7 +80,7 @@ const makeTippy = (e: Event, node: { name: string; latency: number }) => {
   const tag = document.createElement('div')
   const name = document.createElement('div')
 
-  name.textContent = node.name
+  name.textContent = formatProxyDisplayName(node.name)
   tag.append(name)
 
   if (node.latency !== NOT_CONNECTED) {

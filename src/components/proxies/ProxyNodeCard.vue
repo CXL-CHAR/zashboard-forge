@@ -16,11 +16,11 @@
       /><span
         v-if="active"
         class="text-primary-content"
-        >{{ node.name }}</span
+        >{{ displayName }}</span
       ><span
         v-else
         class="text-base-content"
-        >{{ node.name }}</span
+        >{{ displayName }}</span
       >
     </div>
 
@@ -54,6 +54,7 @@ import {
 import { proxyLatencyTest } from '@/assembly/proxies'
 import { getIPv6ByName, getTestUrl, proxyMap } from '@/assembly/proxies'
 import { IPv6test, proxyCardSize, proxySortType, truncateProxyName } from '@/store/settings'
+import { formatProxyDisplayName } from '@/store/proxy-users'
 import { computed, inject, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LatencyTag from './LatencyTag.vue'
@@ -67,6 +68,7 @@ const props = defineProps<{
 }>()
 
 const node = computed(() => proxyMap.value[props.name])
+const displayName = computed(() => formatProxyDisplayName(node.value.name))
 const isLatencyTesting = ref(false)
 const typeFormatter = (type: string) => {
   type = type.toLowerCase()

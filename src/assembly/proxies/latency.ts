@@ -235,3 +235,48 @@ export const allProxiesLatencyTest = async () => {
 
   return testLatencyOneByOneWithTip(i18n.global.t('all'), proxyNode)
 }
+
+export const userProxiesLatencyTest = async (groupNames: string[], label: string) => {
+  if (!can('latencyTest') || !groupNames.length) return
+
+  if (independentLatencyTest.value || !can('nodeLatencyTest')) {
+    const limit = pLimit(3)
+
+    return await Promise.all(
+      groupNames.map((proxyGroupName) =>
+        limit(async () => {
+          await proxyGroupLatencyTest(proxyGroupName)
+        }),
+      ),
+    )
+  }
+
+  const visited = new Set<string>()
+  const leafNodes = new Set<string>()
+  const queue = [...groupNames]
+
+  while (queue.length) {
+    const current = queue.shift()!
+
+    if (visited.has(current)) continue
+    visited.add(current)
+
+    const node = proxyMap.value[current]
+    if (!node) continue
+
+    if (isProxyGroup(current)) {
+      for (const child of node.all ?? []) {
+        if (!visited.has(child)) {
+          queue.push(child)
+        }
+      }
+    } else if (isLatencyTestable(current)) {
+      leafNodes.add(current)
+    }
+  }
+
+  const targets = [...leafNodes]
+  if (!targets.length) return
+
+  return testLatencyOneByOneWithTip(label, targets)
+}

@@ -4,7 +4,7 @@
       class="text-md truncate"
       :class="proxyGroup.icon && 'pr-10'"
     >
-      {{ proxyGroup.name }}
+      {{ formatProxyDisplayName(proxyGroup.name) }}
     </div>
     <div
       class="text-base-content/40 flex min-w-0 items-center gap-2 truncate text-[11px]"
@@ -58,6 +58,7 @@
 
 <script setup lang="ts">
 import { hiddenGroupMap } from '@/store/proxies'
+import { formatProxyDisplayName } from '@/store/proxy-users'
 import { useKeyboardShortcuts } from '@/composables/use-keyboard'
 import { KEYBOARD_SHORTCUT_ACTION } from '@/helper/keyboard'
 import { getDownloadSpeedByProxyGroup } from '@/helper/proxy-group-traffic'

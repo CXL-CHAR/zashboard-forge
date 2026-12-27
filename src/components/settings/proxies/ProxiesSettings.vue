@@ -107,6 +107,33 @@
         {{ $t('settingsSectionProxyDisplay') }}
       </div>
       <div class="settings-grid">
+        <SettingItem :setting-key="k.proxyUserGroupMode">
+          <div class="setting-item-label">
+            {{ $t('proxyUserGroupMode') }}
+          </div>
+          <SelectInput
+            class="select select-sm min-w-24"
+            v-model="proxyUserGroupMode"
+            :options="[
+              { value: USER_GROUP_MODE.AUTO, label: $t('userGroupModeAuto') },
+              { value: USER_GROUP_MODE.OFF, label: $t('userGroupModeOff') },
+            ]"
+          />
+        </SettingItem>
+        <SettingItem
+          :setting-key="k.stripUserGroupPrefix"
+          :when="proxyUserGroupMode !== USER_GROUP_MODE.OFF"
+          class="settings-dependent-item"
+        >
+          <div class="setting-item-label">
+            {{ $t('stripUserGroupPrefix') }}
+          </div>
+          <input
+            class="toggle"
+            type="checkbox"
+            v-model="stripUserGroupPrefix"
+          />
+        </SettingItem>
         <SettingItem :setting-key="k.proxyFolderMode">
           <div class="setting-item-label">
             {{ $t('proxyFolderMode') }}
@@ -216,7 +243,13 @@ import SelectInput from '@/components/common/SelectInput.vue'
 import SettingItem from '@/components/settings/SettingItem.vue'
 import { useIsSettingVisible } from '@/composables/use-setting-visibility'
 import { PROXIES_ITEM_KEYS } from '@/config/settings-items'
-import { FOLDER_MODE, PROXY_CARD_SIZE, PROXY_PREVIEW_TYPE, SPEEDTEST_MODE } from '@/constant'
+import {
+  FOLDER_MODE,
+  PROXY_CARD_SIZE,
+  PROXY_PREVIEW_TYPE,
+  SPEEDTEST_MODE,
+  USER_GROUP_MODE,
+} from '@/constant'
 import { useTooltip } from '@/composables/use-tooltip'
 import { getMinCardWidth } from '@/helper/utils'
 import {
@@ -233,8 +266,10 @@ import {
   speedtestMode,
   speedtestTimeout,
   speedtestUrl,
+  stripUserGroupPrefix,
   truncateProxyName,
   proxyFolderMode,
+  proxyUserGroupMode,
   twoColumnProxyGroup,
 } from '@/store/settings'
 import { QuestionMarkCircleIcon } from '@heroicons/vue/24/outline'
@@ -254,6 +289,8 @@ const isVisibleIpv6Test = useIsSettingVisible(k.ipv6Test)
 const isVisibleIndependentLatencyTest = useIsSettingVisible(k.independentLatencyTest)
 const isVisibleGroupTestUrls = useIsSettingVisible(k.groupTestUrls)
 const isVisibleTwoColumnProxyGroup = useIsSettingVisible(k.twoColumnProxyGroup)
+const isVisibleProxyUserGroupMode = useIsSettingVisible(k.proxyUserGroupMode)
+const isVisibleStripUserGroupPrefix = useIsSettingVisible(k.stripUserGroupPrefix)
 const isVisibleProxyFolderMode = useIsSettingVisible(k.proxyFolderMode)
 const isVisibleTruncateProxyName = useIsSettingVisible(k.truncateProxyName)
 const isVisibleDisplayGlobalByMode = useIsSettingVisible(k.displayGlobalByMode)
@@ -291,6 +328,8 @@ const hasVisibleLatencyItems = computed(() => {
 
 const hasVisibleProxyStyleItems = computed(() => {
   return (
+    isVisibleProxyUserGroupMode.value ||
+    isVisibleStripUserGroupPrefix.value ||
     isVisibleTwoColumnProxyGroup.value ||
     isVisibleProxyFolderMode.value ||
     isVisibleTruncateProxyName.value ||

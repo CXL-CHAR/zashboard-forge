@@ -357,6 +357,16 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
         section: 'latency',
       },
       {
+        key: `${SETTINGS_MENU_KEY.proxies}.proxyUserGroupMode`,
+        label: 'proxyUserGroupMode',
+        section: 'settingsSectionProxyDisplay',
+      },
+      {
+        key: `${SETTINGS_MENU_KEY.proxies}.stripUserGroupPrefix`,
+        label: 'stripUserGroupPrefix',
+        section: 'settingsSectionProxyDisplay',
+      },
+      {
         key: `${SETTINGS_MENU_KEY.proxies}.proxyFolderMode`,
         label: 'proxyFolderMode',
         section: 'settingsSectionProxyDisplay',

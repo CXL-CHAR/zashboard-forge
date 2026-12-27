@@ -146,14 +146,18 @@ const fetchIsCoreUpdateAvailable = async () => {
 }
 
 export const checkUIUpdate = async () => {
-  const { tag_name } = await fetchWithLocalCache<{ tag_name: string }>(
-    'https://api.github.com/repos/Zephyruso/zashboard/releases/latest',
-    zashboardVersion.value,
-  )
+  try {
+    const { tag_name } = await fetchWithLocalCache<{ tag_name?: string }>(
+      'https://api.github.com/repos/CXL-CHAR/zashboard-forge/releases/latest',
+      zashboardVersion.value,
+    )
 
-  isUIUpdateAvailable.value = Boolean(tag_name && tag_name !== `v${zashboardVersion.value}`)
+    isUIUpdateAvailable.value = Boolean(tag_name && tag_name !== `v${zashboardVersion.value}`)
 
-  if (isUIUpdateAvailable.value && autoUpgradeDashboard.value) {
-    upgradeUI().catch(() => {})
+    if (isUIUpdateAvailable.value && autoUpgradeDashboard.value) {
+      upgradeUI().catch(() => {})
+    }
+  } catch {
+    isUIUpdateAvailable.value = false
   }
 }
