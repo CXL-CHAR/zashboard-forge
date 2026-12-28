@@ -96,7 +96,9 @@ let detectController: AbortController | null = null
 
 const login = async (backend: SetupForm) => {
   addBackend(backend)
-  await router.push({ name: ROUTE_NAME.proxies })
+  const rawUser = router.currentRoute.value.query.user
+  const query = typeof rawUser === 'string' && rawUser ? { user: rawUser } : undefined
+  await router.push({ name: ROUTE_NAME.proxies, query })
 
   try {
     await syncSettingsFromCore()

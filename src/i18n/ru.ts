@@ -677,6 +677,8 @@ const ru: LANG_MESSAGE = {
   userDirectLinkCopyFailed: 'Не удалось скопировать ссылку',
   testCurrentUserLatency: 'Проверить задержку текущего пользователя',
   searchUserOrGroup: 'Поиск пользователя / группы',
+  searchUserOrNode: 'Поиск пользователя / узла',
+  noMatchingGroups: 'Подходящие группы не найдены',
 }
 
 export default ru

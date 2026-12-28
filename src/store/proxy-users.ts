@@ -16,9 +16,10 @@ import {
   proxyUserGroupMode,
   stripUserGroupPrefix,
 } from '@/store/settings'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, type InjectionKey } from 'vue'
 
 export const SHARED_USER_ID = '__shared__'
+export const PROXY_USER_PREFIX_STRIP_KEY: InjectionKey<boolean> = Symbol('proxy-user-prefix-strip')
 
 const BRACKET_USER_RE = /^\[([^\]]+)\]\s+(.+)$/
 const LEGACY_USER_RE = /^👤\s+(.+?)\s*·\s*(.+)$/
@@ -267,6 +268,29 @@ export const stripUserPrefixFromGroupName = (rawName: string, userId?: string): 
   if (!parsed) return rawName
   if (userId && parsed.userId !== userId) return rawName
   return parsed.shortName
+}
+
+export const shouldClearSearchOnUserSelect = (userId: string): boolean => {
+  const keyword = proxySearchKeyword.value
+  if (!keyword) return false
+
+  const bucket = filteredUserBuckets.value.find((item) => item.id === userId)
+  if (!bucket) return false
+
+  if (bucket.matchedGroupCount === null) return true
+
+  if (
+    !isProxyNodeSearchMode.value &&
+    !bucket.isShared &&
+    matchProxySearchKeyword(bucket.label, keyword)
+  ) {
+    const matchedAnyShortGroupName = bucket.groups.some((groupName) =>
+      matchProxySearchKeyword(stripUserPrefixFromGroupName(groupName, bucket.id), keyword),
+    )
+    if (!matchedAnyShortGroupName) return true
+  }
+
+  return false
 }
 
 export const formatProxyDisplayName = (rawName: string): string => {

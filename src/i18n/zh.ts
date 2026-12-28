@@ -659,6 +659,8 @@ const zh: LANG_MESSAGE = {
   userDirectLinkCopyFailed: '复制链接失败，请手动复制地址栏链接',
   testCurrentUserLatency: '测速当前用户节点',
   searchUserOrGroup: '搜索用户 / 策略组',
+  searchUserOrNode: '搜索用户 / 节点',
+  noMatchingGroups: '未找到匹配的策略组',
 }
 
 export default zh

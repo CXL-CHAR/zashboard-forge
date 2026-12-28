@@ -674,6 +674,8 @@ const en = {
   userDirectLinkCopyFailed: 'Failed to copy link, please copy from address bar',
   testCurrentUserLatency: 'Test latency for current user',
   searchUserOrGroup: 'Search user / group',
+  searchUserOrNode: 'Search user / node',
+  noMatchingGroups: 'No matching proxy groups',
 }
 
 export type LANG_MESSAGE = typeof en

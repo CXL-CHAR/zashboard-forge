@@ -132,9 +132,11 @@ export default defineComponent({
     })
 
     const handlerClickToggleCollapse = () => {
-      collapseGroupMap.value = Object.fromEntries(
-        renderProxiesPageItems.value.map((name) => [name, !hasNotCollapsed.value]),
-      )
+      const nextState = !hasNotCollapsed.value
+      collapseGroupMap.value = {
+        ...collapseGroupMap.value,
+        ...Object.fromEntries(renderProxiesPageItems.value.map((name) => [name, nextState])),
+      }
     }
 
     const handlerResetProxyCardWidth = () => {
@@ -246,7 +248,9 @@ export default defineComponent({
       )
 
       const searchPlaceholder = isViewingUserOverview.value
-        ? `${t('searchUserOrGroup')} | Regex`
+        ? isProxyNodeSearchMode.value
+          ? `${t('searchUserOrNode')} | Regex`
+          : `${t('searchUserOrGroup')} | Regex`
         : isProxyNodeSearchMode.value
           ? `${t('searchProxyNode')} | Regex`
           : `${t('searchProxyGroup')} | Regex`

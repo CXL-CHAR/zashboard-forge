@@ -24,6 +24,23 @@
         @select="handleSelectUser"
       />
       <div
+        v-else-if="isViewingUserDetail && renderPageItems.length === 0 && proxiesFilter"
+        class="p-3 md:pr-2"
+      >
+        <div
+          class="base-container text-base-content/55 flex flex-col items-center justify-center gap-2 py-12 text-sm"
+        >
+          <MagnifyingGlassIcon class="h-7 w-7 opacity-40" />
+          <span>{{ $t('noMatchingGroups') }}</span>
+          <button
+            class="btn btn-ghost btn-sm mt-1"
+            @click="proxiesFilter = ''"
+          >
+            {{ $t('clear') }}
+          </button>
+        </div>
+      </div>
+      <div
         v-else
         ref="columnsRef"
         class="flex gap-3 p-3 md:pr-2"
@@ -53,7 +70,8 @@
 </template>
 
 <script setup lang="ts">
-import { proxiesTabShow } from '@/store/proxies'
+import { proxiesFilter, proxiesTabShow } from '@/store/proxies'
+import { MagnifyingGlassIcon } from '@heroicons/vue/24/outline'
 import VirtualColumn from '@/components/common/VirtualColumn.vue'
 import ProxiesCtrl from '@/components/controls/ProxiesCtrl'
 import FolderManagerPanel from '@/components/proxies/folders/FolderManagerPanel.vue'
@@ -85,12 +103,16 @@ import {
   isUserGroupViewActive,
   isViewingUserDetail,
   isViewingUserOverview,
+  PROXY_USER_PREFIX_STRIP_KEY,
   selectedProxyUserId,
+  shouldClearSearchOnUserSelect,
   userProxyBuckets,
 } from '@/store/proxy-users'
 import { useResizeObserver, useSessionStorage } from '@vueuse/core'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+
+provide(PROXY_USER_PREFIX_STRIP_KEY, true)
 
 const { padding } = usePaddingForViews({
   offsetTop: 0,
@@ -184,9 +206,43 @@ const saveScrollPosition = (tab = proxiesTabShow.value) => {
     : proxiesRef.value.scrollTop
 }
 
+const cancelScrollRestore = () => {
+  restoreToken++
+  cancelAnimationFrame(restoreFrame)
+  restoreFrame = 0
+  restoringScroll = false
+}
+
 const restoreScrollPosition = (tab = proxiesTabShow.value) => {
-  const token = ++restoreToken
+  if (tab === PROXY_TAB_TYPE.PROXIES && isViewingUserOverview.value) {
+    cancelScrollRestore()
+    const savedOverview = scrollStatus.value[tab]
+    if (proxiesRef.value) {
+      proxiesRef.value.scrollTop =
+        typeof savedOverview === 'number' ? Math.max(0, savedOverview) : 0
+    }
+    syncScrollMargin()
+    return
+  }
+
   const saved = scrollStatus.value[tab]
+
+  if (
+    tab === PROXY_TAB_TYPE.PROXIES &&
+    isViewingUserDetail.value &&
+    typeof saved !== 'number' &&
+    saved?.item &&
+    !renderPageItems.value.includes(saved.item)
+  ) {
+    cancelScrollRestore()
+    if (proxiesRef.value) {
+      proxiesRef.value.scrollTop = 0
+    }
+    syncScrollMargin()
+    return
+  }
+
+  const token = ++restoreToken
   const fallbackTop = Math.max(0, Number(typeof saved === 'number' ? saved : saved?.scrollTop) || 0)
   const startTime = performance.now()
   let stableFrames = 0
@@ -265,6 +321,9 @@ let appliedDefaultUserOnce = false
 
 const handleSelectUser = (userId: string) => {
   appliedDefaultUserOnce = true
+  if (shouldClearSearchOnUserSelect(userId)) {
+    proxiesFilter.value = ''
+  }
   selectedProxyUserId.value = userId
   if (route.query.user !== userId) {
     router.push({ query: { ...route.query, user: userId } })
@@ -357,8 +416,8 @@ onBeforeUnmount(() => {
   cancelAnimationFrame(saveFrame)
   saveFrame = 0
   saveScrollPosition()
-  restoreToken++
-  cancelAnimationFrame(restoreFrame)
+  cancelScrollRestore()
+  selectedProxyUserId.value = null
 })
 
 const cardType = computed(() => {
@@ -413,6 +472,7 @@ watch(
   () => nextTick(syncScrollMargin),
 )
 watch(selectedProxyUserId, () => {
+  cancelScrollRestore()
   if (proxiesRef.value) {
     proxiesRef.value.scrollTop = 0
   }

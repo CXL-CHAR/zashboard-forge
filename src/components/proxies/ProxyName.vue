@@ -30,8 +30,8 @@
 <script setup lang="ts">
 import HighlightText from '@/components/common/HighlightText.vue'
 import { proxyMap } from '@/assembly/proxies'
-import { formatProxyDisplayName } from '@/store/proxy-users'
-import { computed } from 'vue'
+import { formatProxyDisplayName, PROXY_USER_PREFIX_STRIP_KEY } from '@/store/proxy-users'
+import { computed, inject } from 'vue'
 import ProxyIcon from './ProxyIcon.vue'
 
 const props = withDefaults(
@@ -48,8 +48,11 @@ const props = withDefaults(
   },
 )
 
+const allowStripPrefix = inject(PROXY_USER_PREFIX_STRIP_KEY, false)
 const node = computed(() => proxyMap.value[props.name])
-const displayName = computed(() => formatProxyDisplayName(props.name))
+const displayName = computed(() =>
+  allowStripPrefix ? formatProxyDisplayName(props.name) : props.name,
+)
 const icon = computed(() => {
   return node.value?.icon
 })
@@ -57,6 +60,10 @@ const dialerProxy = computed(() => {
   return node.value?.['dialer-proxy']
 })
 const displayDialerProxy = computed(() =>
-  dialerProxy.value ? formatProxyDisplayName(dialerProxy.value) : '',
+  dialerProxy.value
+    ? allowStripPrefix
+      ? formatProxyDisplayName(dialerProxy.value)
+      : dialerProxy.value
+    : '',
 )
 </script>

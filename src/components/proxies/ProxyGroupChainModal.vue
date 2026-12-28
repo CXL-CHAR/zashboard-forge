@@ -34,6 +34,7 @@ import {
   proxyGroupChainModalOpen,
   proxyGroupChainTarget,
 } from '@/helper/proxy-group-chain'
+import { isProxyGroup } from '@/helper'
 import { PROXIES_PARENT_CLASS } from '@/helper/utils'
 import { formatProxyDisplayName } from '@/store/proxy-users'
 import { ref, watch } from 'vue'
@@ -47,7 +48,8 @@ watch(
     if (!isOpen) {
       closeProxyGroupChain()
     } else {
-      selectedProxy.value = proxyMap.value[proxyGroupChainTarget.value]?.now
+      const now = proxyMap.value[proxyGroupChainTarget.value]?.now
+      selectedProxy.value = now && isProxyGroup(now) ? now : proxyGroupChainTarget.value
     }
   },
 )
